@@ -1,8 +1,8 @@
 // src/components/CartPage.jsx
 import { useNavigate } from 'react-router'
 import { useCart } from '../hooks/useCart.js'
-import CartItem from './CartItem.jsx'
-import CheckoutForm from './CheckoutForm.jsx'
+import CartItem from '../components/CartItem.jsx'
+import CheckoutForm from '../components/CheckoutForm.jsx'
 
 function CartPage() {
   const { cart, total, changeQty, removeFromCart, placeOrder } = useCart()
