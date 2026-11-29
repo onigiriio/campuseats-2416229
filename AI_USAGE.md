@@ -29,3 +29,12 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 - What I kept, changed or rejected, and why: I kept the AI's approach to move the recentlyViewed state into the CartProvider.jsx and wrap it in the useLocalStorage hook. I accepted this because the feature needs to be updated from the menu page but displayed on the Home page, making global Context the most efficient solution and also a local storage to ensure the history survives a page refresh.
 
 - One thing the AI got wrong and how I fixed it: When rewriting App.jsx in the previous step, the AI entirely deleted my recentlyViewed state and handleViewItem function, temporarily breaking the feature. I fixed this by instructing the AI to proceed to B4, where we reconstructed the feature by creating an addViewedItem function inside the global Context and attaching it to the onClick event in MenuItemCard.jsx.
+
+## Week 5
+- Tool(s): Gemini
+
+- What I asked for: Help implementing the Week 5 requirements for my special feature based on the last digit of my matric number (digit 9: Recently Viewed items), including saving up to 5 items per user under `ce-recent-<uid>`, preventing guests from saving history, and clearing the data on logout.
+
+- What I kept, changed or rejected, and why: I kept the user-scoped `localStorage` key (`ce-recent-${user.uid}`), the `if (!user) return` guest guard, the key-change state reset in `useLocalStorage.js`, and the `localStorage.removeItem` cleanup inside `handleLogout` in `Header.jsx`. I rejected creating a separate `useRecentlyViewed` hook and instead integrated the logic directly into `CartProvider.jsx` to match my existing Week 4 setup.
+
+- One thing the AI got wrong and how I fixed it: The AI initially assumed my Recently Viewed feature tracked vendor pages inside `VendorPage.jsx` using `useParams()`, whereas my codebase stored `recentlyViewed` in `CartProvider.jsx` and triggered updates on click in `MenuItemCard.jsx`. I fixed this by sharing my actual `CartProvider.jsx`, `MenuItemCard.jsx`, and `HomePage.jsx` files so the per-user key logic could be wired into the right components.
