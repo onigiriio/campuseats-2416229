@@ -1,9 +1,20 @@
 // src/components/Header.jsx
-import { NavLink, Link } from 'react-router'
+import { NavLink, Link, useNavigate } from 'react-router'
 import { useCart } from '../hooks/useCart.js'
+import { useAuth } from '../hooks/useAuth.js'
 
 function Header() {
   const { count } = useCart()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    if (user) {
+      localStorage.removeItem('ce-recent-' + user.uid)
+    }
+    await logout()
+    navigate('/')
+  }
 
   return (
     <header className="header">
@@ -12,12 +23,23 @@ function Header() {
       </Link>
       
       <nav className="nav">
-        {/* "end" ensures this only highlights when exactly on "/"[cite: 4] */}
+        {/* "end" ensures this only highlights when exactly on "/" */}
         <NavLink to="/" end className="link">Vendors</NavLink>
         <NavLink to="/orders" className="link">My Orders</NavLink>
         <NavLink to="/cart" className="link cart">
           Cart <span className="badge">{count}</span>
         </NavLink>
+
+        {user ? (
+          <>
+            <span className="user-name">Hi, {user.displayName || user.email}</span>
+            <button type="button" className="link" onClick={handleLogout}>
+              Log out
+            </button>
+          </>
+        ) : (
+          <NavLink to="/login" className="link">Log in</NavLink>
+        )}
       </nav>
     </header>
   )

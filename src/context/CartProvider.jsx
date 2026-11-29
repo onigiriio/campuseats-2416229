@@ -1,10 +1,15 @@
+// src/context/CartProvider.jsx
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
+import { useAuth } from '../hooks/useAuth.js'
 
 export function CartProvider({ children }) {
+  const { user } = useAuth()
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
   const [orders, setOrders] = useLocalStorage('campuseats-orders', [])
-  const [recentlyViewed, setRecentlyViewed] = useLocalStorage('campuseats-viewed', [])
+
+  const recentKey = user ? `ce-recent-${user.uid}` : null
+  const [recentlyViewed, setRecentlyViewed] = useLocalStorage(recentKey, [])
 
   function addToCart(item) {
     setCart((prevCart) => {
@@ -45,9 +50,10 @@ export function CartProvider({ children }) {
   }
 
   function addViewedItem(item) {
+    if (!user) return
     setRecentlyViewed((prev) => {
-      const filtered = prev.filter((i) => i.id !== item.id) 
-      return [item, ...filtered].slice(0, 5) 
+      const filtered = prev.filter((i) => i.id !== item.id)
+      return [item, ...filtered].slice(0, 5)
     })
   }
 
@@ -70,8 +76,8 @@ export function CartProvider({ children }) {
         changeQty,
         removeFromCart,
         placeOrder,
-        addViewedItem, 
-        clearViewedItems, 
+        addViewedItem,
+        clearViewedItems,
       }}
     >
       {children}
