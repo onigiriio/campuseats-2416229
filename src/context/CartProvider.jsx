@@ -1,15 +1,31 @@
 // src/context/CartProvider.jsx
+import { useEffect, useState } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import { useAuth } from '../hooks/useAuth.js'
+import {
+  subscribeToRecentlyViewed,
+  saveRecentlyViewed,
+  clearRecentlyViewed,
+} from '../services/recent.js'
 
 export function CartProvider({ children }) {
   const { user } = useAuth()
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
-  const [orders, setOrders] = useLocalStorage('campuseats-orders', [])
+  const [recentlyViewed, setRecentlyViewed] = useState([])
 
-  const recentKey = user ? `ce-recent-${user.uid}` : null
-  const [recentlyViewed, setRecentlyViewed] = useLocalStorage(recentKey, [])
+  useEffect(() => {
+    if (!user) {
+      setRecentlyViewed([])
+      return
+    }
+    const unsubscribe = subscribeToRecentlyViewed(
+      user.uid,
+      setRecentlyViewed,
+      (err) => console.error('Could not load recently viewed:', err),
+    )
+    return unsubscribe
+  }, [user])
 
   function addToCart(item) {
     setCart((prevCart) => {
@@ -25,9 +41,11 @@ export function CartProvider({ children }) {
 
   function changeQty(itemId, delta) {
     setCart((prevCart) =>
-      prevCart.map((line) =>
-        line.item.id === itemId ? { ...line, qty: line.qty + delta } : line
-      ).filter((line) => line.qty > 0)
+      prevCart
+        .map((line) =>
+          line.item.id === itemId ? { ...line, qty: line.qty + delta } : line
+        )
+        .filter((line) => line.qty > 0)
     )
   }
 
@@ -35,47 +53,47 @@ export function CartProvider({ children }) {
     setCart((prevCart) => prevCart.filter((line) => line.item.id !== itemId))
   }
 
-  function placeOrder(details) {
-    const orderTotal = cart.reduce((sum, line) => sum + (line.item.price * line.qty), 0)
-    const newOrder = {
-      id: Date.now().toString(),
-      ...details,
-      items: [...cart],
-      total: orderTotal,
-      date: new Date().toISOString(),
-    }
-    setOrders((prev) => [newOrder, ...prev])
+  function clearCart() {
     setCart([])
-    return newOrder
   }
 
   function addViewedItem(item) {
     if (!user) return
-    setRecentlyViewed((prev) => {
-      const filtered = prev.filter((i) => i.id !== item.id)
-      return [item, ...filtered].slice(0, 5)
-    })
+    // Strip any undefined fields so Firestore setDoc never rejects the item
+    const cleanItem = Object.fromEntries(
+      Object.entries(item).filter(([, value]) => value !== undefined),
+    )
+    const next = [
+      cleanItem,
+      ...recentlyViewed.filter((i) => i.id !== cleanItem.id),
+    ].slice(0, 5)
+
+    saveRecentlyViewed(user.uid, next).catch((err) =>
+      console.error('Could not save recently viewed:', err),
+    )
   }
 
   function clearViewedItems() {
-    setRecentlyViewed([])
+    if (!user) return
+    clearRecentlyViewed(user.uid).catch((err) =>
+      console.error('Could not clear recently viewed:', err),
+    )
   }
 
   const count = cart.reduce((total, line) => total + line.qty, 0)
-  const total = cart.reduce((sum, line) => sum + (line.item.price * line.qty), 0)
+  const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0)
 
   return (
     <CartContext.Provider
       value={{
         cart,
-        orders,
         count,
         total,
         recentlyViewed,
         addToCart,
         changeQty,
         removeFromCart,
-        placeOrder,
+        clearCart,
         addViewedItem,
         clearViewedItems,
       }}

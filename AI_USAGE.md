@@ -38,3 +38,12 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 - What I kept, changed or rejected, and why: I kept the user-scoped `localStorage` key (`ce-recent-${user.uid}`), the `if (!user) return` guest guard, the key-change state reset in `useLocalStorage.js`, and the `localStorage.removeItem` cleanup inside `handleLogout` in `Header.jsx`. I rejected creating a separate `useRecentlyViewed` hook and instead integrated the logic directly into `CartProvider.jsx` to match my existing Week 4 setup.
 
 - One thing the AI got wrong and how I fixed it: The AI initially assumed my Recently Viewed feature tracked vendor pages inside `VendorPage.jsx` using `useParams()`, whereas my codebase stored `recentlyViewed` in `CartProvider.jsx` and triggered updates on click in `MenuItemCard.jsx`. I fixed this by sharing my actual `CartProvider.jsx`, `MenuItemCard.jsx`, and `HomePage.jsx` files so the per-user key logic could be wired into the right components.
+
+## Week 6
+- Tool(s): Gemini
+
+- What I asked for: Help migrating my special feature (Recently Viewed) from `localStorage` to Cloud Firestore at `recent/{uid}`, plus debugging hook and import errors during the Firestore integration.
+
+- What I kept, changed or rejected, and why: I kept the new `src/services/recent.js` functions (`onSnapshot`, `setDoc`, `deleteDoc`) and the `CartProvider.jsx` refactor, including stripping `undefined` fields before calling `setDoc` so Firestore would not reject writes and clearing the state on sign-out. I avoided rewriting `HomePage.jsx` and `MenuItemCard.jsx` because keeping the same context values (`recentlyViewed`, `addViewedItem`, `clearViewedItems`) let the existing UI work immediately with Firestore.
+
+- One thing the AI got wrong and how I fixed it: The AI initially assumed I already had two separate hook files (`useVendor.js` and `useVendors.js`) and gave a partial import update for `orders.js` that caused duplicate declaration errors. I read the browser console and Vite errors, created the separate `useVendor.js` file, cleaned up the duplicate imports, and verified in the Firebase Console that `recent/{uid}` and my orders updated live.
