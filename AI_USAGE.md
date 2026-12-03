@@ -47,3 +47,12 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 - What I kept, changed or rejected, and why: I kept the new `src/services/recent.js` functions (`onSnapshot`, `setDoc`, `deleteDoc`) and the `CartProvider.jsx` refactor, including stripping `undefined` fields before calling `setDoc` so Firestore would not reject writes and clearing the state on sign-out. I avoided rewriting `HomePage.jsx` and `MenuItemCard.jsx` because keeping the same context values (`recentlyViewed`, `addViewedItem`, `clearViewedItems`) let the existing UI work immediately with Firestore.
 
 - One thing the AI got wrong and how I fixed it: The AI initially assumed I already had two separate hook files (`useVendor.js` and `useVendors.js`) and gave a partial import update for `orders.js` that caused duplicate declaration errors. I read the browser console and Vite errors, created the separate `useVendor.js` file, cleaned up the duplicate imports, and verified in the Firebase Console that `recent/{uid}` and my orders updated live.
+
+## Week 7
+- Tool(s): Google Gemini
+
+- What I asked for: Help with setting up and capturing the required Rules Playground screenshots (`fig-2-1`, `fig-2-2`, and `fig-3-2`), and writing and testing the B6 Firestore security rule for my special feature (Recently Viewed).
+
+- What I kept, changed or rejected, and why: I kept the `match /recent/{uid}` rule using `isUser(uid)` and the Rules Playground simulation steps because they matched the Lab 7 requirements. I changed all generic placeholders to my real Firestore document IDs (Woodfire's ID, menu item ID, and my test accounts' UIDs), and I skipped the AI's suggestion to commit B1–B5 before doing B6 so I could finish and verify the B6 rule first.
+
+- One thing the AI got wrong and how I fixed it: At first, the AI gave overly brief instructions with generic placeholders and did not clearly specify which account's UID to place in the Location path versus the Firebase UID field for the `recent/{uid}` Rules Playground test. I fixed this by checking

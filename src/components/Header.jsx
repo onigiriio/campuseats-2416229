@@ -1,11 +1,10 @@
-// src/components/Header.jsx
 import { NavLink, Link, useNavigate } from 'react-router'
 import { useCart } from '../hooks/useCart.js'
 import { useAuth } from '../hooks/useAuth.js'
 
 function Header() {
   const { count } = useCart()
-  const { user, logout } = useAuth()
+  const { user, role, logout } = useAuth()
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -21,10 +20,12 @@ function Header() {
       <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
         <h1 className="logo">CampusEats</h1>
       </Link>
-      
+
       <nav className="nav">
-        {/* "end" ensures this only highlights when exactly on "/" */}
         <NavLink to="/" end className="link">Vendors</NavLink>
+        {role === 'vendor' && <NavLink to="/dashboard" className="link">Dashboard</NavLink>}
+        {role === 'admin' && <NavLink to="/admin" className="link">Admin</NavLink>}
+        {role === 'student' && <NavLink to="/become-vendor" className="link">Sell food</NavLink>}
         <NavLink to="/orders" className="link">My Orders</NavLink>
         <NavLink to="/cart" className="link cart">
           Cart <span className="badge">{count}</span>
@@ -32,7 +33,9 @@ function Header() {
 
         {user ? (
           <>
-            <span className="user-name">Hi, {user.displayName || user.email}</span>
+            <span className="user-name">
+              Hi, {user.displayName || user.email} {role && `(${role})`}
+            </span>
             <button type="button" className="link" onClick={handleLogout}>
               Log out
             </button>

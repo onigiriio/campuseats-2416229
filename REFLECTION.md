@@ -48,3 +48,29 @@ return onSnapshot(
   },
   onError,
 )
+
+
+# Week 7 reflection
+
+1. Copy one rule from your firestore.rules (the order or the 
+menu rule) and explain it line by line: who is allowed, and which 
+condition stops everyone else.
+
+ ```javascript
+match /menu/{itemId} {
+  allow read: if true;
+  allow write: if isAdmin()
+    || (signedIn() && vendorOwner(vendorId) == request.auth.uid);
+}
+
+Line 1 (`match /menu/{itemId}`) applies this rule to every item inside a shop's menu. Line 2 (`allow read: if true`) lets anyone view the menu, even without signing in. Line 3 (`allow write: if isAdmin()`) lets an admin add, edit, or delete any menu item. Line 4 (`|| (signedIn() && vendorOwner(vendorId) == request.auth.uid)`) lets a signed-in user edit items only if their UID matches that shop's `ownerUid`. Because Firestore denies everything by default, anyone who fails both checks—like a student or another vendor—is blocked from changing the menu.
+
+2. For users, vendors, menu and orders: who can read and who 
+can write each one, according to your rules?
+
+For `users`, only the owner or an admin can read a profile; new users can only create their own `student` account, users can edit their profile without changing `role`, and only admins can change roles or delete users. For `vendors`, anyone can read approved shops (while admins and owners can read unapproved ones), signed-in users can submit unapproved applications, owners can edit their shop except `approved` and `ownerUid`, and only admins can approve or delete shops. For `menu`, anyone can read items, but only admins or that shop's owner can write to them. For `orders`, only the student, the vendor owner, or an admin can read an order. Students can create `Received` orders and edit `pickupTime` or cancel while it is still `Received`, while the vendor owner can only update `status`.
+
+3.  Why is hiding the vendor buttons in React not enough to stop a 
+student changing a menu price? What actually stops it?
+
+Hiding buttons or routes in React only changes what appears on the screen, not what the database allows. Because React runs in the browser, a student can open DevTools or use our public Firebase config to send an `updateDoc` request directly to Firestore. They can also bypass the website completely by calling the Firestore API with their own login token. What actually stops this is our server-side `firestore.rules`. Firebase checks every request against the user's verified `request.auth.uid` on its servers, so any edit from someone who is not an admin or the shop's owner is rejected.
