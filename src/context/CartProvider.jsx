@@ -1,8 +1,9 @@
 // src/context/CartProvider.jsx
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { addRecentItem } from '../features.js'
 import {
   subscribeToRecentlyViewed,
   saveRecentlyViewed,
@@ -27,78 +28,94 @@ export function CartProvider({ children }) {
     return unsubscribe
   }, [user])
 
-  function addToCart(item) {
-    setCart((prevCart) => {
-      const existing = prevCart.find((line) => line.item.id === item.id)
-      if (existing) {
-        return prevCart.map((line) =>
-          line.item.id === item.id ? { ...line, qty: line.qty + 1 } : line
-        )
-      }
-      return [...prevCart, { item, qty: 1 }]
-    })
-  }
+  const addToCart = useCallback(
+    (item) => {
+      setCart((prevCart) => {
+        const existing = prevCart.find((line) => line.item.id === item.id)
+        if (existing) {
+          return prevCart.map((line) =>
+            line.item.id === item.id ? { ...line, qty: line.qty + 1 } : line,
+          )
+        }
+        return [...prevCart, { item, qty: 1 }]
+      })
+    },
+    [setCart],
+  )
 
-  function changeQty(itemId, delta) {
-    setCart((prevCart) =>
-      prevCart
-        .map((line) =>
-          line.item.id === itemId ? { ...line, qty: line.qty + delta } : line
-        )
-        .filter((line) => line.qty > 0)
-    )
-  }
+  const changeQty = useCallback(
+    (itemId, delta) => {
+      setCart((prevCart) =>
+        prevCart
+          .map((line) =>
+            line.item.id === itemId ? { ...line, qty: line.qty + delta } : line,
+          )
+          .filter((line) => line.qty > 0),
+      )
+    },
+    [setCart],
+  )
 
-  function removeFromCart(itemId) {
-    setCart((prevCart) => prevCart.filter((line) => line.item.id !== itemId))
-  }
+  const removeFromCart = useCallback(
+    (itemId) => {
+      setCart((prevCart) => prevCart.filter((line) => line.item.id !== itemId))
+    },
+    [setCart],
+  )
 
-  function clearCart() {
+  // TODO 1
+  const clearCart = useCallback(() => {
     setCart([])
-  }
+  }, [setCart])
 
-  function addViewedItem(item) {
-    if (!user) return
-    // Strip any undefined fields so Firestore setDoc never rejects the item
-    const cleanItem = Object.fromEntries(
-      Object.entries(item).filter(([, value]) => value !== undefined),
-    )
-    const next = [
-      cleanItem,
-      ...recentlyViewed.filter((i) => i.id !== cleanItem.id),
-    ].slice(0, 5)
+  const addViewedItem = useCallback(
+    (item) => {
+      if (!user) return
+      // Strip any undefined fields so Firestore setDoc never rejects the item
+      const cleanItem = Object.fromEntries(
+        Object.entries(item).filter(([, value]) => value !== undefined),
+      )
+      const next = addRecentItem(recentlyViewed, cleanItem, 5)
 
-    saveRecentlyViewed(user.uid, next).catch((err) =>
-      console.error('Could not save recently viewed:', err),
-    )
-  }
+      saveRecentlyViewed(user.uid, next).catch((err) =>
+        console.error('Could not save recently viewed:', err),
+      )
+    },
+    [user, recentlyViewed],
+  )
 
-  function clearViewedItems() {
+  const clearViewedItems = useCallback(() => {
     if (!user) return
     clearRecentlyViewed(user.uid).catch((err) =>
       console.error('Could not clear recently viewed:', err),
     )
-  }
+  }, [user])
 
-  const count = cart.reduce((total, line) => total + line.qty, 0)
-  const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0)
+  const value = useMemo(() => {
+    const count = cart.reduce((sum, line) => sum + line.qty, 0)
+    const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0)
+    return {
+      cart,
+      count,
+      total,
+      recentlyViewed,
+      addToCart,
+      changeQty,
+      removeFromCart,
+      clearCart,
+      addViewedItem,
+      clearViewedItems,
+    }
+  }, [
+    cart,
+    recentlyViewed,
+    addToCart,
+    changeQty,
+    removeFromCart,
+    clearCart,
+    addViewedItem,
+    clearViewedItems,
+  ])
 
-  return (
-    <CartContext.Provider
-      value={{
-        cart,
-        count,
-        total,
-        recentlyViewed,
-        addToCart,
-        changeQty,
-        removeFromCart,
-        clearCart,
-        addViewedItem,
-        clearViewedItems,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
-  )
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
