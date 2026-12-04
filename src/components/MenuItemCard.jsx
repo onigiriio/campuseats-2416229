@@ -1,12 +1,10 @@
-import { useCart } from '../hooks/useCart.js'
+import { memo } from 'react'
 
-function MenuItemCard({ item }) {
-  const { addToCart, addViewedItem } = useCart()
-
+function MenuItemCard({ item, onAdd, onView }) {
   return (
     <article
       className="card menu-card"
-      onClick={() => addViewedItem(item)} // Automatically saves when clicked!
+      onClick={() => onView?.(item)}
       style={{ cursor: 'pointer' }}
     >
       {item.photoUrl ? (
@@ -23,7 +21,7 @@ function MenuItemCard({ item }) {
         disabled={!item.available}
         onClick={(e) => {
           e.stopPropagation()
-          addToCart(item)
+          onAdd(item)
         }}
       >
         {item.available ? 'Add to cart' : 'Sold out'}
@@ -32,4 +30,4 @@ function MenuItemCard({ item }) {
   )
 }
 
-export default MenuItemCard
+export default memo(MenuItemCard)

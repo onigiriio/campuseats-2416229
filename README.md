@@ -19,3 +19,7 @@ If you are developing a production application, we recommend using TypeScript wi
 Vendors 2 - 2412833
 Vendors 3 - 2417045 
 Vendors 3 - 2418497.
+
+## url
+Project Console: https://console.firebase.google.com/project/campuseats-2416229/overview
+Hosting URL: https://campuseats-2416229.web.app
